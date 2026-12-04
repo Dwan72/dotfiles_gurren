@@ -1,0 +1,69 @@
+[
+  {
+    "context": "Workspace",
+    "bindings": {
+      "cmd-?": null,
+      "cmd-l": "agent::ToggleFocus",
+      "cmd-shift-g": "git_panel::ToggleFocus"
+    }
+  },
+  {
+    "context": "Editor",
+    "bindings": {
+      "cmd-l": "agent::ToggleFocus"
+    }
+  },
+  {
+    "context": "Editor && vim_mode == visual",
+    "bindings": {
+      "cmd-l": "agent::AddSelectionToThread"
+    }
+  },
+  {
+    "context": "Editor && mode == full",
+    "bindings": {
+      "cmd-shift-g": "git_panel::ToggleFocus"
+    }
+  },
+  {
+    "context": "Editor && mode == full && (vim_mode == normal || vim_mode == insert) && !menu",
+    "bindings": {
+      "ctrl-h": "workspace::ActivatePaneLeft",
+      "ctrl-j": "workspace::ActivatePaneDown",
+      "ctrl-k": "workspace::ActivatePaneUp",
+      "ctrl-l": "workspace::ActivatePaneRight"
+    }
+  },
+  {
+    "context": "Editor && mode == full && vim_mode == normal && !menu",
+    "bindings": {
+      "shift-j": ["workspace::SendKeystrokes", "5 j"],
+      "shift-k": ["workspace::SendKeystrokes", "5 k"],
+      "shift-u": "vim::JoinLines",
+      "space h": ["workspace::SendKeystrokes", "^"],
+      "space l": ["workspace::SendKeystrokes", "$"],
+      "space c p": "workspace::CopyRelativePath",
+      "space s v": "pane::SplitRight",
+      "space s h": "pane::SplitDown",
+      "space s x": ["pane::CloseActiveItem", { "close_pinned": false }]
+    }
+  },
+  {
+    "context": "AcpThread > Editor",
+    "bindings": {
+      "ctrl-l": "workspace::FocusCenterPane"
+    }
+  },
+  {
+    "context": "ProjectPanel",
+    "bindings": {
+      "ctrl-h": "workspace::FocusCenterPane"
+    }
+  },
+  {
+    "context": "GitPanel",
+    "bindings": {
+      "ctrl-h": "workspace::FocusCenterPane"
+    }
+  }
+]
