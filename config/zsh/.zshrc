@@ -1,3 +1,8 @@
+# Load the login environment for interactive non-login shells too.
+if [[ ! -o login ]]; then
+  source "$HOME/.zprofile"
+fi
+
 # Source additional local files if they exist.
 [[ -f ~/.config/zsh/zprofile.local ]] && source ~/.config/zsh/zprofile.local
 
@@ -16,8 +21,6 @@ path=(
   $PNPM_HOME
   $path
 )
-
-eval "$(fnm env --use-on-cd --corepack-enabled --shell zsh)"
 
 # Options
 
@@ -86,14 +89,14 @@ bindkey "^[[1;3D" backward-word
 # Plugins
 
 # FZF
-BREW_PREFIX="$(brew --prefix)"
-source "$BREW_PREFIX/opt/fzf/shell/completion.zsh"
-source "$BREW_PREFIX/opt/fzf/shell/key-bindings.zsh"
+if (( $+commands[fzf] )); then
+  source <(fzf --zsh)
+fi
 
 source $ZDOTDIR/.packages/zsh-z/zsh-z.plugin.zsh
-source $ZDOTDIR/.packages/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh
-source $ZDOTDIR/.packages/zsh-autosuggestions/zsh-autosuggestions.zsh
 source $ZDOTDIR/.packages/fzf-tab/fzf-tab.plugin.zsh
+source $ZDOTDIR/.packages/zsh-autosuggestions/zsh-autosuggestions.zsh
+source $ZDOTDIR/.packages/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh
 source $ZDOTDIR/.packages/zsh-manydots-magic/manydots-magic
 
 # Extra functions
@@ -101,9 +104,16 @@ source $ZDOTDIR/.packages/zsh-manydots-magic/manydots-magic
 function take() { [[ $# == 1 ]] && mkdir -p -- "$1" && cd -- "$1" }
 compdef _directories take
 
+# fnm is the active Node version manager. Keep nvm available on demand without
+# paying its startup cost or overriding fnm's PATH.
+eval "$(fnm env --use-on-cd --corepack-enabled --shell zsh)"
 export NVM_DIR="$HOME/.nvm"
-[ -s "/opt/homebrew/opt/nvm/nvm.sh" ] && \. "/opt/homebrew/opt/nvm/nvm.sh"  # This loads nvm
-[ -s "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm" ] && \. "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm"  # This loads nvm bash_completion
+nvm() {
+  unfunction nvm
+  source "$NVM_DIR/nvm.sh"
+  [[ -s "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
+  nvm "$@"
+}
 
 # pyenv things
 eval "$(pyenv init -)"
@@ -115,3 +125,7 @@ export JAVA_HOME="/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home"
 export PATH="/opt/homebrew/opt/openjdk/bin:$PATH"
 # pylintrc
 export PYLINTRC="$HOME/Projects/dotfiles_gurren/dots/.pylintrc"
+
+export PATH="/opt/homebrew/opt/gnu-sed/libexec/gnubin:$PATH"
+
+export PATH="$HOME/.local/bin:$PATH"

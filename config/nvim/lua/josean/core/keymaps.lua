@@ -27,8 +27,8 @@ keymap.set('n', '<leader>tf', '<cmd>tabnew %<CR>', opts 'Open current buffer in 
 keymap.set('n', '<C-]>', '<cmd>tabn<CR>', opts 'Go to next tab') --  go to next tab
 keymap.set('n', '<C-[>', '<cmd>tabp<CR>', opts 'Go to previous tab') --  go to previous tab
 
-keymap.set({ 'v', 'n' }, '<leader>h', '^', opts 'Move to beginning of line')
-keymap.set({ 'v', 'n' }, '<leader>l', '$', opts 'Move to end of line')
+keymap.set({ 'v', 's', 'n' }, '<leader>h', '0', opts 'Move to beginning of line')
+keymap.set({ 'v', 's', 'n' }, '<leader>l', '$', opts 'Move to end of line')
 
 keymap.set({ 'v', 'n' }, 'J', '5j', { noremap = true, silent = true })
 keymap.set({ 'v', 'n' }, 'K', '5k', { nowait = true, noremap = true, silent = true })

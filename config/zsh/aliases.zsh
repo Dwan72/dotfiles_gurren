@@ -49,11 +49,28 @@ alias gs='git status'
 alias gst='git stash'
 alias gsp='git stash pop'
 alias lg='lazygit'
-alias gpa='git push alean $(git branch --show-current)'
+alias gpo='git push origin $(git branch --show-current)'
+alias gpof='git push origin $(git branch --show-current) --force-with-lease'
+grb() {
+  local branch
+  branch=$(git branch --show-current) || return 1
+
+  [[ -n "$branch" ]] || {
+    echo "Not on a branch"
+    return 1
+  }
+
+  git fetch origin master || return 1
+
+  GIT_SEQUENCE_EDITOR='sh -c '\''sed -i "" -e "2,\$s/^pick /squash /" "$1"'\'' -' \
+    git rebase -i origin/master || return 1
+
+  git push --force-with-lease alean HEAD:"$branch"
+}
 
 # Utils & alternatives
 
-alias ls='eza --group-directories-first'
+alias ls='eza --group-directories-first --icons=auto --color=auto'
 alias ll='ls -la'
 alias l='ls -1'
 
@@ -73,6 +90,9 @@ fi
 if type trash-put > /dev/null; then
   alias trash='trash-put'
 fi
+
+alias sed='gsed'
+alias cskills='/Users/alean/.codex/skills/'
 
 alias rm-node-modules='rm -rf $(find . -type d -name "node_modules" | grep --invert-match "node_modules.*node_modules")'
 
