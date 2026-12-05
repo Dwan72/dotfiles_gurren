@@ -1,0 +1,1 @@
+../.agents/skills/install-dotfiles-apps/scripts/install-deps.sh
