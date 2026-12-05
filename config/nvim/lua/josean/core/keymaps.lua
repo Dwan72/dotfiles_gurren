@@ -63,6 +63,9 @@ keymap.set('n', '*', 'yiw:let @/=@"<CR>:set hls<CR>zz', opts 'Smart search word 
 keymap.set('n', '<leader>cP', ':let @+ = expand("%:p")<CR>', opts 'Get full file path')
 keymap.set('n', '<leader>cp', ':let @+ = expand("%")<CR>', opts 'Get relative file path')
 
+-- diagnostics
+keymap.set('n', '<leader>d', vim.diagnostic.open_float, opts 'Show line diagnostics')
+
 -- make esc holy
 keymap.set('n', '<Esc>', '<Esc>', opts '')
 keymap.set('i', '<Esc>', '<Esc>', opts '')
