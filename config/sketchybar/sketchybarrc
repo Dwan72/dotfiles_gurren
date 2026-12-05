@@ -1,4 +1,0 @@
-#!/usr/bin/env lua
-
-package.cpath = string.format('%s;%s/sketchybar_lua/?.so', package.cpath, os.getenv 'HOME' .. '/.local/share')
-require 'init'

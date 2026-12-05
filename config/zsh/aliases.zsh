@@ -2,12 +2,10 @@
 alias sudo='sudo -E'  # Use current user configs
 alias grep='grep  --color=auto --exclude-dir={.git}'
 alias c='clear'
-alias tree='tree -a -I .git'
 
 # Programs
 alias vim='nvim'
 alias v='nvim'
-alias r='ranger'
 if type /Applications/love.app/Contents/MacOS/love > /dev/null; then
   alias love='/Applications/love.app/Contents/MacOS/love'
 fi
@@ -25,7 +23,7 @@ alias server='python -m http.server 3030'
 
 alias tree='tree -aC -I .git -I node_modules'
 
-alias a="source $HOME/Projects/dotfiles/bin/project"
+alias a="source $HOME/dotfiles_gurren/bin/project"
 
 # Git
 alias g='git'
@@ -48,7 +46,6 @@ alias gpf='git push --force'
 alias gs='git status'
 alias gst='git stash'
 alias gsp='git stash pop'
-alias lg='lazygit'
 alias gpo='git push origin $(git branch --show-current)'
 alias gpof='git push origin $(git branch --show-current) --force-with-lease'
 grb() {
@@ -91,8 +88,7 @@ if type trash-put > /dev/null; then
   alias trash='trash-put'
 fi
 
-alias sed='gsed'
-alias cskills='/Users/alean/.codex/skills/'
+(( $+commands[gsed] )) && alias sed='gsed'
 
 alias rm-node-modules='rm -rf $(find . -type d -name "node_modules" | grep --invert-match "node_modules.*node_modules")'
 

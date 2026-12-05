@@ -1,5 +1,5 @@
 # Load the login environment for interactive non-login shells too.
-if [[ ! -o login ]]; then
+if [[ ! -o login && -f "$HOME/.zprofile" ]]; then
   source "$HOME/.zprofile"
 fi
 
@@ -10,9 +10,13 @@ fi
 export PNPM_HOME="$XDG_DATA_HOME/pnpm"
 typeset -U path
 path=(
+  $HOME/.local/bin
+  $HOME/.local/share/fnm
+  $HOME/.pyenv/bin
+  $HOME/dotfiles_gurren/bin
   /usr/local/{bin,sbin}
-  $HOME/dotfiles/bin
   /opt/homebrew/bin
+  ${GOPATH:-$HOME/go}/bin
   $ANDROID_SDK_ROOT/emulator
   $ANDROID_SDK_ROOT/tools
   $ANDROID_SDK_ROOT/tools/bin
@@ -93,7 +97,6 @@ if (( $+commands[fzf] )); then
   source <(fzf --zsh)
 fi
 
-source $ZDOTDIR/.packages/zsh-z/zsh-z.plugin.zsh
 source $ZDOTDIR/.packages/fzf-tab/fzf-tab.plugin.zsh
 source $ZDOTDIR/.packages/zsh-autosuggestions/zsh-autosuggestions.zsh
 source $ZDOTDIR/.packages/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh
@@ -104,28 +107,40 @@ source $ZDOTDIR/.packages/zsh-manydots-magic/manydots-magic
 function take() { [[ $# == 1 ]] && mkdir -p -- "$1" && cd -- "$1" }
 compdef _directories take
 
-# fnm is the active Node version manager. Keep nvm available on demand without
-# paying its startup cost or overriding fnm's PATH.
-eval "$(fnm env --use-on-cd --corepack-enabled --shell zsh)"
-export NVM_DIR="$HOME/.nvm"
-nvm() {
-  unfunction nvm
-  source "$NVM_DIR/nvm.sh"
-  [[ -s "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
-  nvm "$@"
+# fnm (Fast Node Manager)
+if (( $+commands[fnm] )); then
+  eval "$(fnm env --use-on-cd --corepack-enabled --shell zsh)"
+fi
+
+# Lazy-load pyenv on first use to avoid ~25ms shell startup cost
+if (( $+commands[pyenv] )); then
+  export PYENV_ROOT="$HOME/.pyenv"
+  pyenv() {
+    unfunction pyenv
+    eval "$(command pyenv init -)"
+    pyenv "$@"
+  }
+fi
+
+# macOS Homebrew Java & GNU sed (only when present)
+if [[ -d "/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home" ]]; then
+  export JAVA_HOME="/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home"
+  path=("/opt/homebrew/opt/openjdk/bin" $path)
+fi
+if [[ -d "/opt/homebrew/opt/gnu-sed/libexec/gnubin" ]]; then
+  path=("/opt/homebrew/opt/gnu-sed/libexec/gnubin" $path)
+fi
+
+# Zoxide
+if (( $+commands[zoxide] )); then
+  eval "$(zoxide init zsh)"
+fi
+
+# Yazi wrapper: cd into the directory exited from
+function y() {
+  local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
+  yazi "$@" --cwd-file="$tmp"
+  IFS= read -r -d '' cwd < "$tmp"
+  [ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && builtin cd -- "$cwd"
+  rm -f -- "$tmp"
 }
-
-# pyenv things
-eval "$(pyenv init -)"
-
-# go language server
-export PATH="$PATH:$(go env GOPATH)/bin"
-
-export JAVA_HOME="/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home"
-export PATH="/opt/homebrew/opt/openjdk/bin:$PATH"
-# pylintrc
-export PYLINTRC="$HOME/Projects/dotfiles_gurren/dots/.pylintrc"
-
-export PATH="/opt/homebrew/opt/gnu-sed/libexec/gnubin:$PATH"
-
-export PATH="$HOME/.local/bin:$PATH"

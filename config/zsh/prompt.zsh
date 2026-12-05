@@ -3,11 +3,6 @@
 # Options
 setopt PROMPT_SUBST NO_PROMPT_BANG PROMPT_PERCENT
 
-# Dependency on oh-my-zsh shrink-path script. Could probably copy the useful 
-# parts for myself, but it's easy to just add a dependency. We're not using the 
-# rest of oh-my-zsh anyways.
-source $ZDOTDIR/.packages/ohmyzsh/plugins/shrink-path/shrink-path.plugin.zsh
-
 source "$ZDOTDIR/.packages/gitstatus/gitstatus.plugin.zsh"
 zmodload -F zsh/stat b:zstat
 
@@ -110,54 +105,24 @@ function gitstatus_prompt_render() {
     return 0
   fi
 
-  local      clean='%2F'  # green foreground
-  local   modified='%3F'  # yellow foreground
-  local  untracked='%6F'  # blue foreground
-  local conflicted='%9F'  # red foreground
-
-  local p
-
   local where REPLY  # branch name, tag or commit
   if [[ -n $VCS_STATUS_LOCAL_BRANCH ]]; then
     gitstatus_prompt_branch_label "$VCS_STATUS_LOCAL_BRANCH"
     where=$REPLY
   elif [[ -n $VCS_STATUS_TAG ]]; then
-    p+='%f#'
-    where=$VCS_STATUS_TAG
+    where="#${VCS_STATUS_TAG}"
   else
-    p+='%f@'
-    where=${VCS_STATUS_COMMIT[1,8]}
+    where="@${VCS_STATUS_COMMIT[1,8]}"
   fi
 
-  p+="${clean}${where//\%/%%}"             # escape %
+  local p="%B%F{blue}git:(%F{red}${where//\%/%%}%F{blue})%f%b"
 
-  # ⇣42 if behind the remote.
-  (( VCS_STATUS_COMMITS_BEHIND )) && p+=" ${clean}⇣${VCS_STATUS_COMMITS_BEHIND}"
-  # ⇡42 if ahead of the remote; no leading space if also behind the remote: ⇣42⇡42.
-  (( VCS_STATUS_COMMITS_AHEAD && !VCS_STATUS_COMMITS_BEHIND )) && p+=" "
-  (( VCS_STATUS_COMMITS_AHEAD  )) && p+="${clean}⇡${VCS_STATUS_COMMITS_AHEAD}"
-  # ⇠42 if behind the push remote.
-  (( VCS_STATUS_PUSH_COMMITS_BEHIND )) && p+=" ${clean}⇠${VCS_STATUS_PUSH_COMMITS_BEHIND}"
-  (( VCS_STATUS_PUSH_COMMITS_AHEAD && !VCS_STATUS_PUSH_COMMITS_BEHIND )) && p+=" "
-  # ⇢42 if ahead of the push remote; no leading space if also behind: ⇠42⇢42.
-  (( VCS_STATUS_PUSH_COMMITS_AHEAD  )) && p+="${clean}⇢${VCS_STATUS_PUSH_COMMITS_AHEAD}"
-  # *42 if have stashes.
-  (( VCS_STATUS_STASHES        )) && p+=" ${clean}*${VCS_STATUS_STASHES}"
-  # 'merge' if the repo is in an unusual state.
-  [[ -n $VCS_STATUS_ACTION     ]] && p+=" ${conflicted}${VCS_STATUS_ACTION}"
-  # ~42 if have merge conflicts.
-  (( VCS_STATUS_NUM_CONFLICTED )) && p+=" ${conflicted}~${VCS_STATUS_NUM_CONFLICTED}"
-  # +42 if have staged changes.
-  (( VCS_STATUS_NUM_STAGED     )) && p+=" ${modified}+${VCS_STATUS_NUM_STAGED}"
-  # !42 if have unstaged changes.
-  (( VCS_STATUS_NUM_UNSTAGED   )) && p+=" ${modified}!${VCS_STATUS_NUM_UNSTAGED}"
-  # ?42 if have untracked files. It's really a question mark, your font isn't broken.
-  (( VCS_STATUS_NUM_UNTRACKED  )) && p+=" ${untracked}?${VCS_STATUS_NUM_UNTRACKED}"
+  if (( VCS_STATUS_NUM_STAGED || VCS_STATUS_NUM_UNSTAGED || VCS_STATUS_NUM_UNTRACKED || VCS_STATUS_NUM_CONFLICTED )); then
+    p+=" %B%F{yellow}✗%f%b"
+  fi
 
-  GITSTATUS_PROMPT="${p}%f"
-
-  # The length of GITSTATUS_PROMPT after removing %f and %F.
-  GITSTATUS_PROMPT_LEN="${(m)#${${GITSTATUS_PROMPT//\%\%/x}//\%(f|<->F)}}"
+  GITSTATUS_PROMPT="${p}"
+  GITSTATUS_PROMPT_LEN=0
 }
 
 # Keep the branch visible even before gitstatusd returns its first response.
@@ -176,8 +141,8 @@ function gitstatus_prompt_render_branch() {
     branch=$REPLY
   fi
 
-  GITSTATUS_PROMPT="%2F${branch//\%/%%}%f"
-  GITSTATUS_PROMPT_LEN=${(m)#branch}
+  GITSTATUS_PROMPT="%B%F{blue}git:(%F{red}${branch//\%/%%}%F{blue})%f%b"
+  GITSTATUS_PROMPT_LEN=0
 }
 
 # Queue status work without blocking prompt display. The callback carries the
@@ -213,37 +178,15 @@ zle -F "$_GITSTATUS_RESP_FD_MY" gitstatus_prompt_process_results
 autoload -Uz add-zsh-hook
 add-zsh-hook precmd gitstatus_prompt_update
 
-STARTTIME='0'
-ELAPSED='0'
-myprompt_preexec() {
-  STARTTIME=$SECONDS
-}
-myprompt_precmd_time() {
-  ELAPSED=$(( $SECONDS-$STARTTIME ))
-}
-typeset -a preexec_functions
-preexec_functions+=(myprompt_preexec)
-precmd_functions+=(myprompt_precmd_time)
-
-# Show the time the previous command took (but only if it took a significant 
-# amount of time)
-myprompt_previous_elapsed_time() {
-  if (( ${ELAPSED:-0} > 0 )); then
-    echo "  %F{yellow}${ELAPSED}s%f"
-  fi
-}
-
-# Current working directory path in a nice way
+# Current folder name (bold cyan, robbyrussell style)
 myprompt_path() {
-  echo "%F{blue}$(shrink_path -f)%f"
+  echo "%B%F{cyan}%c%f%b"
 }
 
 # If last command was successful (return 0), then green arrow, otherwise red
 myprompt_char() {
-  echo '%F{%(?.green.red)}❯%f'
+  echo '%B%F{%(?.green.red)}➜%f%b'
 }
 
-PROMPT='$(myprompt_path)$(myprompt_previous_elapsed_time)
-${GITSTATUS_PROMPT:+%8F%f ${GITSTATUS_PROMPT}
-}$(myprompt_char) '
+PROMPT='$(myprompt_char)  $(myprompt_path)${GITSTATUS_PROMPT:+ ${GITSTATUS_PROMPT}} '
 RPROMPT=''
